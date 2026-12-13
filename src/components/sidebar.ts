@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import { UNCATEGORIZED_GROUP } from '../types';
 import { CONFIG } from '../config';
+import { GUEST_MODE } from '../guest-mode';
 import { PlaylistService } from '../services/playlist-service';
 import { EpgService } from '../services/epg-service';
 import { RecentlyWatchedService, type RecentlyWatchedItem } from '../services/recently-watched';
@@ -705,12 +706,12 @@ export class Sidebar {
         count: PlaylistService.getGroupCount('builtin:all', playlist),
         builtin: 'all',
       },
-      {
+      ...(GUEST_MODE ? [] : [{
         id: 'builtin:favorites',
         label: t('channel.favorites'),
         count: PlaylistService.getGroupCount('builtin:favorites', playlist),
         builtin: 'favorites',
-      },
+      }] as const),
       {
         id: 'builtin:recently-watched',
         label: t('channel.recentlyWatched'),

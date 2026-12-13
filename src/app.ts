@@ -1,5 +1,6 @@
 import './polyfills';
 import './engine-quirks';
+import { GUEST_MODE, loadGuestProfile } from './guest-mode';
 import { CONFIG } from './config';
 import { KeyHandler } from './navigation/key-handler';
 import { PlaylistService } from './services/playlist-service';
@@ -143,6 +144,7 @@ class App {
     const done = log.time('init');
     log.info('Initializing app');
     await StorageService.init();
+    await loadGuestProfile();
     ParentalControlService.reload();
     // The phone shows the recent and favorite channels as soon as they change.
     StorageService.setChannelListsChangedHandler(() => this.companion?.notify());
@@ -439,6 +441,7 @@ class App {
       this.companion?.notify();
     });
     this.companion = this.createCompanion();
+    if (GUEST_MODE) this.companion = null;
     this.initFocusScopes();
     FocusRing.install(() => {
       const owner = Focus.owner();
@@ -462,6 +465,7 @@ class App {
     this.handleLaunchParams(this.coldLaunchParams());
     // Spawning the service process can synchronously stall Luna on a cold TV.
     // Keep LAN setup off the critical path so cached channels render first.
+    if (GUEST_MODE) return;
     const bundledServiceReady = this.bundledService.start();
     void bundledServiceReady
       .then((started) => started ? this.bundledService.init() : undefined)
@@ -640,6 +644,11 @@ class App {
         this.tabBar.setSections(false);
         this.tabBar.setAccounts([], '');
         this.channelList.render();
+        if (GUEST_MODE) {
+          log.warn('Guest profile has no usable playlists', 'event=guest.profile.empty');
+          this.showView('channels');
+          return;
+        }
         this.settings.render();
         this.showView('settings');
         showToast(t('app.welcome'));
@@ -947,6 +956,7 @@ class App {
 
   // Map a tab-bar section to its view and show it (Live = the channels view).
   private switchSection(section: Section): void {
+    if (GUEST_MODE && section === 'settings') return;
     if (section !== 'live' && this.channelList.isEditing) this.channelList.exitEditMode();
     if (section !== 'movies' && section !== 'search') this.movies.deactivate();
     if (section !== 'series' && section !== 'search') this.series.deactivate();
@@ -1128,6 +1138,10 @@ class App {
   }
 
   private authorizeLiveEditing(name: string, proceed: () => void): void {
+    if (GUEST_MODE) {
+      log.info('Guest mode blocked live-list edit', 'event=guest.guard.blocked', 'action=live-edit');
+      return;
+    }
     const guarded = ParentalControlService.guardsLiveEditing;
     log.info('Parental settings guard', 'event=parental.guard', 'action=live-edit',
       `guarded=${String(guarded)}`);
@@ -1626,6 +1640,7 @@ class App {
     // Global shortcuts
     // While the channel list is in edit mode the color keys belong to the editor.
     const editingChannels = currentView === 'channels' && this.channelList.isEditing;
+    if (GUEST_MODE && action === 'blue') return;
     if (action === 'red' && currentView !== 'epg' && !editingChannels) {
       this.sidebar.hide();
       this.menu.hide();
@@ -1863,6 +1878,7 @@ class App {
   }
 
   private toggleChannelFavorite(ch: Channel): void {
+    if (GUEST_MODE) return;
     const key = channelKey(ch);
     StorageService.toggleFavorite(key);
     showToast(StorageService.getFavorites().includes(key)
@@ -1874,6 +1890,11 @@ class App {
 
 
   private async onSettingsSaved(action: SaveAction): Promise<void> {
+    if (GUEST_MODE) {
+      log.info('Guest mode blocked settings save', 'event=guest.guard.blocked', 'action=settings-save');
+      this.showView('channels');
+      return;
+    }
     if (action === 'edit-channels') {
       this.tabBar.setActive('live');
       this.showView('channels');

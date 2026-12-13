@@ -555,7 +555,7 @@ class ParentalControlServiceImpl {
   }
 
   get enabled(): boolean {
-    return this.config.enabled && this.config.pin !== null;
+    return false; // Guest build has no content parental locks.
   }
 
   // Channel edits change the group keys that live locks match on.

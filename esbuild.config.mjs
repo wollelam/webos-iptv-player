@@ -1,5 +1,5 @@
 import * as esbuild from 'esbuild';
-import { cpSync, readFileSync, writeFileSync, readdirSync, rmSync, mkdirSync } from 'fs';
+import { existsSync, cpSync, readFileSync, writeFileSync, readdirSync, rmSync, mkdirSync } from 'fs';
 import {
   LEGACY_JS_BANNER,
   scanBundle,
@@ -50,6 +50,8 @@ if (outputIndexHtml === indexHtml) {
 }
 writeFileSync('dist/index.html', outputIndexHtml);
 cpSync('appinfo.json', 'dist/appinfo.json');
+if (existsSync('guest-config.js')) cpSync('guest-config.js', 'dist/guest-config.js');
+else writeFileSync('dist/guest-config.js', 'window.__GUEST_PROFILE_URL__ = "";\n');
 rmSync('dist/resources', { recursive: true, force: true });
 cpSync('resources', 'dist/resources', { recursive: true });
 // Refresh the flex-`gap` fallback; see its header for the cascade rationale.

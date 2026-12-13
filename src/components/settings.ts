@@ -1,3 +1,4 @@
+import { GUEST_MODE } from '../guest-mode';
 import type { Action, ChannelCycleMode, EpgSource, GuideLayout, ManualEpgSource, NavDirection, PlaylistEntry, TzMode, XtreamLiveCategoryFilter, XtreamLiveCategorySnapshot } from '../types';
 import { $, $$, html, raw, withInstantScroll, type Safe } from '../utils/dom';
 import { morph } from '../utils/morph';
@@ -3414,6 +3415,13 @@ export class Settings {
   }
 
   private save(): void {
+    if (GUEST_MODE) {
+      // Keep this guard at the commit boundary even if a future route exposes
+      // Settings again; hiding a tab alone is not an access control.
+      log.info('Guest mode blocked settings save', 'event=guest.guard.blocked', 'action=settings-save');
+      this.onSave('cancel');
+      return;
+    }
     // Read row-by-row so each row's stable id (data-id) is preserved; a row
     // added before this build has none, so mint one.
     const rows = $$('#playlist-entries .settings-row:not(.playlist-header-row)', this.container) as HTMLElement[];

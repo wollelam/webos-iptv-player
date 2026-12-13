@@ -1,4 +1,5 @@
 import type { Action, PlaylistEntry } from '../types';
+import { GUEST_MODE } from '../guest-mode';
 import { html, raw } from '../utils/dom';
 import { morph } from '../utils/morph';
 import { CONFIG } from '../config';
@@ -34,14 +35,18 @@ export const SECTIONS = [
   { id: 'settings', labelKey: 'nav.settings', view: 'settings', xtreamOnly: false },
   { id: 'search', labelKey: 'nav.search', view: 'search', xtreamOnly: false },
 ] as const;
+const GUEST_SECTIONS = SECTIONS.filter(section =>
+  section.id !== 'settings' && section.id !== 'movies' && section.id !== 'series');
 
 export type Section = typeof SECTIONS[number]['id'];
 type SectionDef = typeof SECTIONS[number];
 
 // Xtream accounts get the full set; M3U-only accounts have no VOD/series catalog,
 // so they see Live, Guide, Settings and Search only.
-const FULL_SECTIONS: readonly SectionDef[] = SECTIONS;
-const LITE_SECTIONS: readonly SectionDef[] = SECTIONS.filter((s) => !s.xtreamOnly);
+const FULL_SECTIONS: readonly SectionDef[] = GUEST_MODE ? GUEST_SECTIONS : SECTIONS;
+const LITE_SECTIONS: readonly SectionDef[] = GUEST_MODE
+  ? GUEST_SECTIONS.filter((s) => !s.xtreamOnly)
+  : SECTIONS.filter((s) => !s.xtreamOnly);
 
 // The bar turns transparent while the shown catalog layer has art that
 // reaches up under it.

@@ -1,9 +1,9 @@
 {
-  "id": "com.lennylxx.iptv.service",
+  "id": "net.lambaek.guestiptv.service",
   "description": "Bundled webOS JS service for the IPTV player",
   "services": [
     {
-      "name": "com.lennylxx.iptv.service"
+      "name": "net.lambaek.guestiptv.service"
     }
   ]
 }
